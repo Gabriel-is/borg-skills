@@ -1,0 +1,33 @@
+# Team invariants: standing rules every change in scope must respect.
+# Format and lifecycle: see the review skill's references/invariants.md.
+# Start with `review mine` to draft these from your PR history, or add by hand.
+
+- id: no-secrets-in-code
+  rule: No credentials, tokens, private keys or connection strings with passwords are committed, including in tests and fixtures.
+  why: Committed secrets are effectively public once pushed.
+  severity: P1
+  verified_by: model
+  status: active
+  owner: unassigned
+  provenance: []
+  waivers: []
+
+- id: errors-not-swallowed
+  rule: Caught exceptions/errors are either handled with a specific recovery, re-raised, or logged with context — never silently ignored.
+  why: Silent failures turn into data inconsistencies that surface far from their cause.
+  severity: P2
+  verified_by: model
+  status: active
+  owner: unassigned
+  provenance: []
+  waivers: []
+
+- id: tests-for-behavior-changes
+  rule: A change to observable behavior comes with a test that fails without the change.
+  why: The test is the evidence that outlives the review.
+  severity: P2
+  verified_by: model
+  status: active
+  owner: unassigned
+  provenance: []
+  waivers: []

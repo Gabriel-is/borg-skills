@@ -1,0 +1,4 @@
+# Raw mined review comments can contain names and internal details.
+mined.jsonl
+# Screenshots, HAR files and other binary evidence. Remove this line to keep an audit trail in git.
+evidence/

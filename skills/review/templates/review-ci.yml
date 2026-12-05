@@ -1,0 +1,25 @@
+name: review-invariants
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  invariants:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install ast-grep
+        run: npm install --global @ast-grep/cli
+
+      - name: Check invariants
+        run: bash .review/bin/check-invariants.sh "origin/${{ github.base_ref }}"
