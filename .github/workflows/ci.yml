@@ -1,0 +1,31 @@
+# Lints and tests the skills' scripts. Pins go stale: update the SHA and the version comment together.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  scripts:
+    name: Lint and test scripts
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # shellcheck is preinstalled on GitHub's Ubuntu runners.
+      - name: shellcheck
+        run: shellcheck -s bash skills/*/scripts/*.sh skills/review/tests/run.sh
+
+      - name: Tests
+        run: bash skills/review/tests/run.sh

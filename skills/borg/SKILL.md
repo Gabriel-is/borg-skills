@@ -39,7 +39,7 @@ Layout under `skills/<name>/`:
 
 - `SKILL.md` — frontmatter `name` + `description` (the description decides when the skill fires: say what it does *and* when to use it). Body under ~300 lines; push detail into `references/`.
 - `references/` — loaded only when a step needs it; link each from SKILL.md with when-to-read.
-- `scripts/` — deterministic helpers. POSIX-ish bash or Python stdlib, `set -euo pipefail`, `--help`, no network unless the job is network.
+- `scripts/` — deterministic helpers in bash that runs on macOS's bash 3.2 and on Linux (no bash-4 features, no GNU-only flags), or Python stdlib. `set -euo pipefail`, `--help`, no network unless the job is network. Scripts never `source` or `eval` anything from the target project, read filenames NUL-separated, and validate values before passing them to other programs.
 - `templates/` — files the skill copies into a target project.
 - `SOURCES.md` — source table, what was taken/rejected, changelog.
 
@@ -50,6 +50,8 @@ Public-repo rules: no personal names, paths, tokens, account IDs, internal URLs,
 - Run every script against a scratch git repo; test the failure paths too.
 - Read SKILL.md cold, as an agent with no context: can each step be executed without guessing?
 - Check the description triggers on the obvious phrasings and not on unrelated ones.
+- Security-review your own scripts as if a hostile repository will run them: file names, branch names, config files and tool output are attacker-controlled.
+- Run the skill's own review on the skill (`review skills/<name>`), and `shellcheck` on every script.
 
 ## 6. Ship and iterate
 
