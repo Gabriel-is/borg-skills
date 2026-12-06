@@ -38,8 +38,8 @@ hook_cwd=$(json_get '.cwd' 'd.get("cwd","")')
 [[ -n "$cmd" ]] || cmd="$input"   # no JSON parser: match against the raw text
 
 # gh [global flags] pr create|new, as a command word (start, or after ; & | ( ` " or whitespace;
-# the quote covers matching against raw hook JSON when neither jq nor python3 is available)
-if ! printf '%s' "$cmd" | grep -Eq '(^|[;&|(`"[:space:]])gh[[:space:]]+([^;&|]*[[:space:]])?pr[[:space:]]+(create|new)([[:space:];&|)]|$)'; then
+# the double quote on either side covers matching raw hook JSON when neither jq nor python3 exists)
+if ! printf '%s' "$cmd" | grep -Eq '(^|[;&|(`"[:space:]])gh[[:space:]]+([^;&|]*[[:space:]])?pr[[:space:]]+(create|new)([[:space:];&|)"]|$)'; then
   exit 0
 fi
 

@@ -280,14 +280,21 @@ else
   v=$(tool_version osv-scanner)
   # osv-scanner v2 subcommand: scan source
   osv_sub=source
-  args=(scan "$osv_sub" -r --offline-vulnerabilities)
+  # --no-resolve: no transitive resolution through deps.dev (it would send package names out).
+  # --no-call-analysis=all unless --trusted: call analysis loads (and for Rust builds) the project.
+  args=(scan "$osv_sub" -r --offline-vulnerabilities --no-resolve)
   [[ $offline == no ]] && args+=(--download-offline-databases)
+  [[ $trusted == no ]] && args+=(--no-call-analysis=all)
   run_tool "$raw/osv-scanner.stdout" "$raw/osv-scanner.stderr" osv-scanner "${args[@]}" --format json --output "$raw/osv-scanner.json" .
-  if [[ $offline == yes ]] && grep -q 'no offline version of the OSV database' "$raw/osv-scanner.stderr"; then
+  nodb=$(grep -o 'could not load db for [^ ]* ecosystem' "$raw/osv-scanner.stderr" 2>/dev/null \
+         | sed 's/could not load db for //; s/ ecosystem//' | sort -u | tr '\n' ' ' | sed 's/ $//' || true)
+  if [[ $last_rc == 0 || $last_rc == 1 ]] && [[ -s "$raw/osv-scanner.json" ]]; then
+    status osv-scanner ran "$v" "$last_secs" "${nodb:+partial: no offline DB for $nodb}"
+    osv_ran=yes; queue osv-scanner osv "$raw/osv-scanner.json"
+  elif [[ $offline == yes ]] && grep -q 'no offline version of the OSV database' "$raw/osv-scanner.stderr"; then
     status osv-scanner skipped "$v" "$last_secs" "no offline DB (run once online with --download-offline-databases)"
   else
     outcome osv-scanner "$v" 0 1
-    if ran_tool osv-scanner; then osv_ran=yes; queue osv-scanner osv "$raw/osv-scanner.json"; fi
   fi
 fi
 
