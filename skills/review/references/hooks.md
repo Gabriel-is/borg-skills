@@ -1,8 +1,10 @@
 # Enforcement points
 
+What these are and are not: the hook is a reminder for a cooperating agent, and the CI job is the enforcement. Neither stops a person from opening a PR in the browser; branch protection with the CI job as a required check does.
+
 ## Claude Code hook: no PR without a review record
 
-Blocks `gh pr create` until `.review/records/` holds a `status: ready` record whose `head:` is the last commit that changed code. Add to the project's `.claude/settings.json` (shared with the team) or `.claude/settings.local.json` (just you):
+Add to `.claude/settings.json` (shared) or `.claude/settings.local.json` (just you):
 
 ```json
 {
@@ -13,6 +15,7 @@ Blocks `gh pr create` until `.review/records/` holds a `status: ready` record wh
         "hooks": [
           {
             "type": "command",
+            "if": "Bash(gh *)",
             "command": "bash \"$CLAUDE_PROJECT_DIR/.review/bin/pre-pr-gate.sh\""
           }
         ]
@@ -22,10 +25,24 @@ Blocks `gh pr create` until `.review/records/` holds a `status: ready` record wh
 }
 ```
 
-The script reads the hook's JSON on stdin, ignores every command that isn't `gh pr create`, and exits `2` with a reason (which Claude Code shows to the agent) when no matching ready record exists. The agent then runs the review skill. Escape hatch for a human: put `REVIEW_SKIP=1` before the command, e.g. `REVIEW_SKIP=1 gh pr create …`. The skill tells agents never to add it themselves; for a hard gate, delete the `REVIEW_SKIP` check from the project's copy of the script.
+The `if` filter keeps the script from starting on every shell command; the script itself decides whether the command is `gh pr create` / `gh pr new`. It allows the command when a record in `.review/records/` has `status: ready` and a `fingerprint:` matching the current code (the fingerprint is the same before and after commit, rebase, or amend, and changes when code changes).
 
-Other agents: anything that can run a pre-command hook can call the same script; it only needs `{"tool_input":{"command":"…"}}` on stdin. For plain git, run it from a `pre-push` hook with `echo '{"tool_input":{"command":"gh pr create"}}' | .review/bin/pre-pr-gate.sh`.
+Mode — set `GATE_MODE` in `.review/config.env`, or `REVIEW_GATE_MODE` in the environment the agent runs in:
 
-## CI: enforce promoted rules
+| Mode | Behaviour |
+|---|---|
+| `block` (default) | The command is refused with the reason; the agent runs the review skill |
+| `ask` | You get a permission prompt with the reason and decide |
+| `off` | No gate |
 
-`templates/review-ci.yml` → `.github/workflows/review.yml`. It runs `.review/bin/check-invariants.sh` against the PR's base on every pull request. Only `enforced` rules (`severity: error` in ast-grep, `# review-status: enforced` in checks) fail the build; shadow rules print warnings.
+There is deliberately no in-command bypass: an agent could type it. Agents are told never to change the mode.
+
+A hook runs with your user's permissions. `.review/bin/pre-pr-gate.sh` is a file in the repo — review changes to it like any code, and add `.review/` and `.github/` to CODEOWNERS.
+
+Other agents: anything that can run a pre-command hook can call the script with `{"cwd":"…","tool_input":{"command":"…"}}` on stdin; exit 2 means block.
+
+## CI
+
+- `templates/review-ci.yml` → `.github/workflows/review.yml`: runs enforced invariant rules on every PR, taking the script, rules and checks **from the base branch** so a PR cannot weaken its own gate. New or changed rules take effect once merged.
+- `templates/security-ci.yml` → `.github/workflows/security.yml` (optional): runs `security-scan.sh` on PRs and weekly.
+- Make both required status checks in branch protection.

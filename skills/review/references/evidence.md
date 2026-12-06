@@ -18,10 +18,13 @@ Every acceptance criterion gets a verdict and the evidence that justifies it. Th
 | UI | visual state, flows | screenshot via Playwright or the agent's browser tool; save to `.review/evidence/<record-id>/` and note the path |
 | Structural | "every X has Y" rules | ast-grep or grep command and its match count |
 | Trace/log | async, background jobs, side effects | the log/trace lines showing the effect, with timestamps |
+| Security | "this input cannot reach this sink", "this route requires auth" | the request that was rejected (status + body excerpt), the test that asserts the denial, or the code path cited line by line. Absence of a scanner finding is not evidence of absence. |
 
 ## Rules
 
 - Run it, don't predict it. "This should return 401" is not evidence.
+- Collect runtime evidence only for trusted targets. For untrusted targets use structural evidence (reading, grep/ast-grep counts) and mark behavioural criteria `unverified`.
+- A server started for evidence binds to localhost only.
 - Evidence must exercise the **changed** code. A test that passes on the base branch too proves nothing about this change — when practical, show it fails on base or is new.
 - Keep excerpts short in the record (≤15 lines each). Binary evidence (screenshots, HAR files) goes in `.review/evidence/`, which is gitignored by default; commit it only if the team wants an audit trail.
 - Never put secrets, tokens, real customer data, or personal data in evidence. Redact before writing.

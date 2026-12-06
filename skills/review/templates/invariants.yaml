@@ -1,6 +1,7 @@
 # Team invariants: standing rules every change in scope must respect.
 # Format and lifecycle: see the review skill's references/invariants.md.
-# Start with `review mine` to draft these from your PR history, or add by hand.
+# This starter set ships as `active` with `owner: unassigned`: assign an owner to each (review init asks),
+# or retire the ones that do not fit. Add more with `review mine` (drafts from your PR history) or by hand.
 
 - id: no-secrets-in-code
   rule: No credentials, tokens, private keys or connection strings with passwords are committed, including in tests and fixtures.
@@ -25,6 +26,56 @@
 - id: tests-for-behavior-changes
   rule: A change to observable behavior comes with a test that fails without the change.
   why: The test is the evidence that outlives the review.
+  severity: P2
+  verified_by: model
+  status: active
+  owner: unassigned
+  provenance: []
+  waivers: []
+
+- id: authz-on-every-entry-point
+  rule: "Every server-side entry point (route, handler, resolver, job trigger) enforces authentication and checks that the caller may act on the specific object, unless it is explicitly marked public."
+  why: "Missing object-level checks are the most common way one user reads another's data."
+  severity: P1
+  verified_by: model
+  status: active
+  owner: unassigned
+  provenance: []
+  waivers: []
+
+- id: no-untrusted-input-in-interpreters
+  rule: "Input from outside the process never reaches a SQL string, shell command, file path, template, deserializer, or outbound URL without parameterization or allow-list validation for that sink."
+  why: "Every injection class is this one mistake."
+  severity: P1
+  verified_by: model
+  status: active
+  owner: unassigned
+  provenance: []
+  waivers: []
+
+- id: limits-on-public-and-paid-paths
+  rule: "Endpoints reachable without strong authentication, and any path that calls a paid upstream (LLM, SMS, email), have a server-side rate limit or quota and bounded input size."
+  why: "Bots find unauthenticated and expensive endpoints within days."
+  severity: P2
+  verified_by: model
+  status: active
+  owner: unassigned
+  provenance: []
+  waivers: []
+
+- id: ci-actions-pinned-least-privilege
+  rule: "Workflows pin third-party actions to a commit SHA, declare minimal `permissions`, and never run pull-request code with secrets."
+  why: "Mutable tags and over-broad tokens are how CI gets taken over."
+  severity: P2
+  verified_by: model
+  status: active
+  owner: unassigned
+  provenance: []
+  waivers: []
+
+- id: no-secrets-or-pii-in-logs
+  rule: "Logs, error messages and analytics never contain credentials, tokens, or more personal data than needed."
+  why: "Logs are read by more people and systems than the database."
   severity: P2
   verified_by: model
   status: active

@@ -2,3 +2,8 @@
 mined.jsonl
 # Screenshots, HAR files and other binary evidence. Remove this line to keep an audit trail in git.
 evidence/
+# Saved reports about code that may not be yours (PR reviews, ad-hoc reviews).
+reports/
+# Scanner output and temporary trusted-rule copies.
+scan/
+.trusted.*/

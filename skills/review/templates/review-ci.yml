@@ -1,3 +1,5 @@
+# Runs the enforced invariant rules on every pull request.
+# Pins go stale: add Dependabot (package-ecosystem: github-actions) or Renovate with a minimum release age.
 name: review-invariants
 
 on:
@@ -6,20 +8,55 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: review-invariants-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   invariants:
+    name: Check review invariants
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
+      # Release binary at an exact version, checked against a SHA-256 recorded when this template
+      # was written (2026-12-05). To update: download the new app-x86_64-unknown-linux-gnu.zip,
+      # check it, and replace VERSION and SHA256 together.
+      - name: Install ast-grep 0.51.3 (checksum-verified)
+        env:
+          VERSION: 0.51.3
+          SHA256: 22803eb0c5bf83164fb7fd76d4721d355ecf0c8466ef47342c1ec7d80897ca47
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/bin"
+          curl -fsSL -o "$RUNNER_TEMP/ast-grep.zip" \
+            "https://github.com/ast-grep/ast-grep/releases/download/${VERSION}/app-x86_64-unknown-linux-gnu.zip"
+          echo "${SHA256}  $RUNNER_TEMP/ast-grep.zip" | sha256sum -c -
+          unzip -q -o "$RUNNER_TEMP/ast-grep.zip" ast-grep -d "$RUNNER_TEMP/bin"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
 
-      - name: Install ast-grep
-        run: npm install --global @ast-grep/cli
-
+      # The script, rules and checks come from the base branch, so a pull request cannot
+      # weaken the gate that checks it. New or changed rules apply once merged.
       - name: Check invariants
-        run: bash .review/bin/check-invariants.sh "origin/${{ github.base_ref }}"
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+          trusted="origin/$BASE_REF"
+          script="$RUNNER_TEMP/check-invariants.sh"
+          if git cat-file -e "$trusted:.review/bin/check-invariants.sh" 2>/dev/null; then
+            git show "$trusted:.review/bin/check-invariants.sh" > "$script"
+            if grep -q -- '--trusted-ref' "$script"; then
+              bash "$script" --trusted-ref "$trusted" "$trusted"
+            else
+              # base still has a pre-0.2 script without --trusted-ref
+              bash "$script" "$trusted"
+            fi
+          else
+            echo "::warning::No .review/bin/check-invariants.sh on $BASE_REF yet; using this pull request's copy."
+            bash .review/bin/check-invariants.sh "$trusted"
+          fi

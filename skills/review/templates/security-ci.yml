@@ -1,0 +1,91 @@
+# Security scan (review skill's security-scan.sh) on pull requests, pushes to main, and weekly.
+# Pins go stale: add Dependabot (package-ecosystem: github-actions) or Renovate with a minimum release age.
+# Each scanner installs in its own step with an exact version; delete the steps you do not want and
+# the scan reports that category as not covered.
+# findings.jsonl is deliberately not uploaded as an artifact: on a public repository it is a list of
+# where the problems are. The job summary carries only counts.
+name: security-scan
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 4 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-scan-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  scan:
+    name: Security scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install gitleaks 8.30.1 (checksum-verified)
+        env:
+          VERSION: 8.30.1
+          SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/bin"
+          curl -fsSL -o "$RUNNER_TEMP/gitleaks.tar.gz" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${VERSION}/gitleaks_${VERSION}_linux_x64.tar.gz"
+          echo "${SHA256}  $RUNNER_TEMP/gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP/bin" gitleaks
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - name: Install osv-scanner 2.7.1 (checksum-verified)
+        env:
+          VERSION: 2.7.1
+          SHA256: fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/bin"
+          curl -fsSL -o "$RUNNER_TEMP/bin/osv-scanner" \
+            "https://github.com/google/osv-scanner/releases/download/v${VERSION}/osv-scanner_linux_amd64"
+          echo "${SHA256}  $RUNNER_TEMP/bin/osv-scanner" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/bin/osv-scanner"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - name: Install zizmor 1.33.1
+        run: pipx install zizmor==1.33.1
+
+      - name: Install semgrep 1.188.0
+        run: pipx install semgrep==1.188.0
+
+      # On pull requests the scan script comes from the base branch, so a pull request cannot
+      # weaken the scan that checks it.
+      - name: Scan
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          script="$RUNNER_TEMP/security-scan.sh"
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            trusted="origin/$BASE_REF"
+            if git cat-file -e "$trusted:.review/bin/security-scan.sh" 2>/dev/null; then
+              git show "$trusted:.review/bin/security-scan.sh" > "$script"
+            else
+              echo "::warning::No .review/bin/security-scan.sh on $BASE_REF yet; using this pull request's copy."
+              cp .review/bin/security-scan.sh "$script"
+            fi
+            set -- --scope changed --base "$trusted"
+          else
+            cp .review/bin/security-scan.sh "$script"
+            set -- --scope all
+          fi
+          rc=0
+          bash "$script" "$@" --fail-on high --out "$RUNNER_TEMP/scan" || rc=$?
+          cat "$RUNNER_TEMP/scan/summary.txt" >> "$GITHUB_STEP_SUMMARY"
+          exit "$rc"
