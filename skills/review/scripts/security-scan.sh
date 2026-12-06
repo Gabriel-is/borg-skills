@@ -135,7 +135,7 @@ want() { # FAMILY (betterleaks counts as gitleaks, opengrep as semgrep)
 scrubbed() { # cmd... with tokens removed and telemetry off
   env -u GH_TOKEN -u GITHUB_TOKEN -u ZIZMOR_GITHUB_TOKEN -u SEMGREP_APP_TOKEN -u BC_API_KEY -u PRISMA_API_URL \
     DO_NOT_TRACK=1 SEMGREP_SEND_METRICS=off SEMGREP_ENABLE_VERSION_CHECK=0 TRIVY_DISABLE_VEX_NOTICE=1 \
-    CHECKPOINT_DISABLE=1 ZIZMOR_OFFLINE=1 "$@"
+    TRIVY_SKIP_VERSION_CHECK=true TRIVY_DISABLE_TELEMETRY=true CHECKPOINT_DISABLE=1 ZIZMOR_OFFLINE=1 "$@"
 }
 tool_version() { # BIN
   local v
@@ -219,7 +219,8 @@ run_tool() { # STDOUT STDERR cmd...   (sets last_rc, last_secs; never trips set 
   set +e
   ${tmo[@]+"${tmo[@]}"} env -u GH_TOKEN -u GITHUB_TOKEN -u ZIZMOR_GITHUB_TOKEN -u SEMGREP_APP_TOKEN \
     -u BC_API_KEY -u PRISMA_API_URL DO_NOT_TRACK=1 SEMGREP_SEND_METRICS=off SEMGREP_ENABLE_VERSION_CHECK=0 \
-    TRIVY_DISABLE_VEX_NOTICE=1 CHECKPOINT_DISABLE=1 ZIZMOR_OFFLINE=1 "$@" > "$so" 2> "$se" < /dev/null
+    TRIVY_DISABLE_VEX_NOTICE=1 TRIVY_SKIP_VERSION_CHECK=true TRIVY_DISABLE_TELEMETRY=true CHECKPOINT_DISABLE=1 \
+    ZIZMOR_OFFLINE=1 "$@" > "$so" 2> "$se" < /dev/null
   last_rc=$?
   set -e
   last_secs=$((SECONDS - start))

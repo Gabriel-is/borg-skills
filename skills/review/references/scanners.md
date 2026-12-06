@@ -1,6 +1,6 @@
 # Scanners (`scripts/security-scan.sh`)
 
-The script runs whichever security scanners are installed, turns their output into one JSON-lines format, and says plainly what did not run. Three guarantees: it **never installs** anything, it **never uploads** code, and it **never uses an account or token** (`GH_TOKEN`, `GITHUB_TOKEN`, `ZIZMOR_GITHUB_TOKEN`, `SEMGREP_APP_TOKEN`, `BC_API_KEY`, `PRISMA_API_URL` are removed from every tool's environment, and telemetry is switched off). The only network use is a tool fetching its vulnerability database or rule pack; `--offline` removes even that.
+The script runs whichever security scanners are installed, turns their output into one JSON-lines format, and says plainly what did not run. Three guarantees: it **never installs** anything, it **never uploads** code, and it **never uses an account or token** (`GH_TOKEN`, `GITHUB_TOKEN`, `ZIZMOR_GITHUB_TOKEN`, `SEMGREP_APP_TOKEN`, `BC_API_KEY`, `PRISMA_API_URL` are removed from every tool's environment, and telemetry and version checks are switched off, e.g. `SEMGREP_SEND_METRICS=off`, `TRIVY_SKIP_VERSION_CHECK=true`, `TRIVY_DISABLE_TELEMETRY=true`). The only network use is a tool fetching its vulnerability database or rule pack; `--offline` removes even that.
 
 **Baseline**: install gitleaks, osv-scanner, zizmor and semgrep first; add trivy if the project has Dockerfiles or infrastructure code. Everything else is a fallback.
 
