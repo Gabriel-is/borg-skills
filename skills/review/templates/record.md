@@ -1,12 +1,23 @@
 ---
-branch: {{branch}}
+review_skill: 0.2
+target_kind: branch                  # branch | worktree
+target: {{branch or description}}
 base: {{base_ref}}
-head: {{last_code_commit_sha}}      # git log -1 --format=%H -- . ':(exclude).review'
+head: {{sha at review time}}         # informational
+fingerprint: {{target.sh fingerprint}}   # the PR gate matches on this; survives commit, rebase and amend
 date: {{YYYY-MM-DD}}
 status: ready                        # ready | blocked
-reviewer: subagent                   # subagent | subagent+cross-model | same-context
+posture: author                      # author | reviewer
+trust: trusted                       # trusted | untrusted | trusted (user override)
+tier: standard                       # trivial | quick | standard | deep
+reviewers: [C, S, H, X, D]           # plus specialists A, P, L; Q for quick
+reviewer_context: subagent           # subagent | subagent+cross-model | same-context
+scoring: independent                 # independent | self
 criteria_drafted_by: human           # human | agent
 lines_changed: {{n}}
+scanners_run: []                     # e.g. [gitleaks 8.x, osv-scanner 2.x, zizmor 1.x]
+scanners_missing: []                 # e.g. [semgrep, trivy]
+supersedes:                          # earlier record for the same target, if any
 ---
 
 # {{short title}}
@@ -25,9 +36,13 @@ lines_changed: {{n}}
 | AC-2 | … | unverified | needs staging credentials |
 | inv/http-timeout | Every outbound HTTP call sets a timeout | pass | ast-grep: 0 matches |
 
+## Security summary
+
+{{one or two sentences from the security statement: findings confirmed/open, what was not covered}}
+
 ## Needs a human
 
-- {{decision or contested finding}} — author: {{one line}} / reviewer: {{one line}}
+- {{decision, contested finding, or unconfirmed security finding}} — author: {{one line}} / reviewer: {{one line}}
 
 ## Decisions
 
@@ -46,6 +61,10 @@ lines_changed: {{n}}
 
 - {{explicitly out of scope}}
 
+## Threat model
+
+{{size 1 line, or the size 2 table + abuse cases + "must not make worse"}}
+
 ## Deterministic checks
 
 | Check | Result |
@@ -55,14 +74,38 @@ lines_changed: {{n}}
 | tests | 142 passed |
 | invariants (enforced) | 0 errors |
 | invariants (shadow) | 1 warning — agreed with model: yes/no |
+| security scan | 0 critical, 1 high, 2 medium — see below |
+
+## Security scan
+
+| Tool | Version | Status | Findings | Triage |
+|---|---|---|---|---|
+| gitleaks | 8.x | ran | 0 | — |
+| osv-scanner | 2.x | ran | 1 high | confirmed → R2 |
+| semgrep | — | missing | — | not covered |
 
 ## Findings
 
-| ID | Sev | Conf | Location | Claim | Disposition | Note |
-|---|---|---|---|---|---|---|
-| R1 | P1 | 90 | src/a.py:42 | … | fixed | commit abc123 |
-| R2 | P2 | 75 | src/b.py:10 | … | rejected → withdrawn | test_y covers it |
-| R3 | P3 | 85 | src/c.py:7 | … | follow-up | |
+| ID | Sev | Score | Lens | Location | Claim | Disposition | Note |
+|---|---|---|---|---|---|---|---|
+| R1 | P1 | 100 | S, A | src/api/invites.ts:42 | Any member can create an admin invite | fixed | commit abc123; test added |
+| R2 | P2 | 90 | H | package-lock.json | … | follow-up | |
+| R3 | P2 | 85 | C | src/b.py:10 | … | rejected → withdrawn | test_y covers it |
+
+### Unconfirmed (security or P1, score 50–79) — for a human
+
+| ID | Sev | Score | Location | Claim | What would confirm it |
+|---|---|---|---|---|---|
+
+### Pre-existing (not introduced by this change)
+
+| ID | Sev | Location | Claim |
+|---|---|---|---|
+
+### Dropped (below threshold)
+
+| ID | Score | Claim | Scorer's reason |
+|---|---|---|---|
 
 ## Evidence
 
@@ -71,6 +114,15 @@ lines_changed: {{n}}
 $ pytest tests/test_x.py -q
 3 passed in 0.41s
 ```
+
+## Security statement
+
+Scope reviewed: {{…}}
+Checks performed: {{…}}
+Not performed / not visible: {{…}}
+Result: {{…}}
+Residual risk: {{…}}
+Next steps that no code review can do for you: {{…}}
 
 ## Invariant candidates
 
