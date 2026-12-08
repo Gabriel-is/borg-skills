@@ -1,0 +1,47 @@
+# clean skill config. Copy to ~/.config/clean/config.yaml (or ./.clean/config.yaml) and edit.
+# Everything personal lives here; the skill itself has no paths or names baked in.
+
+machine:
+  os: windows            # windows | macos | linux (where the media lives)
+  shell: powershell      # the shell the user runs generated scripts in
+  ffmpeg: ffmpeg         # path or command
+
+reencode:
+  min_mb: 300
+  encoder: "hevc_nvenc -preset p5 -tune hq -cq 24"   # no GPU? "libx265 -crf 24 -preset medium"
+  queue_dir: 'D:\Media\_admin\encode'                # where queue-<target>.tsv files go
+  delete_originals: false                            # true = runner deletes originals that pass every check
+  never: []                                          # folders never queued, e.g. your own recordings
+  # targets_mbps: { "1080": 3.5, "720": 2.0, "sd": 1.2, audio: 0.6 }
+
+installers_ok: []        # folders expected to contain setup.exe (game repacks, app installers)
+
+targets:
+  movies:
+    type: movies
+    path: 'D:\Movies'
+    dupes: { keep: best }
+    delete: false          # true lets the clean delete dupes/junk itself instead of collecting them
+
+  tv:
+    type: tv
+    path: 'D:\TV'
+
+  downloads:
+    type: downloads
+    path: 'C:\Users\you\Downloads\Torrents'
+    keep: [games]          # subfolders left where they are
+    routes: { tv: tv, movies: movies }
+
+  # A library sorted by person, e.g. concert recordings by artist, talks by speaker.
+  # concerts:
+  #   type: people
+  #   path: 'E:\Concerts'
+  #   cutoff: 3
+  #   naming: "{source} - {people} - {title} ({date}) [{res}] [{tags}]"
+  #   aliases: { "Prince": ["The Artist", "TAFKAP"] }
+  #   keep_groups: []      # group folders left intact
+  #   strip: ["Official Video", "Full HD"]
+  #   match: { sites: [], keywords: [] }   # what the downloads target routes here
+  #   dupes: { keep: smallest }
+  #   feed: false

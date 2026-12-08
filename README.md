@@ -9,6 +9,7 @@ Skills follow the open `SKILL.md` format, so they work in Claude Code, Codex, an
 | Skill | What it does | Status |
 |---|---|---|
 | [`review`](skills/review/SKILL.md) | Pre-PR review: captures intent and acceptance criteria, runs deterministic checks, has a fresh-context reviewer argue with the author, collects evidence, and writes a review record the human reads instead of the diff. Grows team rules (invariants) from repeated findings. | v0.1 |
+| [`clean`](skills/clean/SKILL.md) | Cleans and organizes media folders (downloads, movies, TV, libraries sorted by person) from a config file: quarantines disguised executables, consistent naming, subtitles beside videos, duplicates by frame fingerprint, HEVC re-encode queue, lossless .ts → .mp4 remux. | v0.1 |
 | [`borg`](skills/borg/SKILL.md) | The assimilation process itself: turns a source (video, article, repo, idea) into a researched, multi-source skill in this repo. | v0.1 |
 
 ## Install
@@ -48,4 +49,4 @@ skills/<name>/
 
 ## License
 
-MIT
+AGPL-3.0-or-later (see LICENSE): use, change and share freely; any copy or modified version, including one offered as a service, has to stay open under the same license.
