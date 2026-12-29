@@ -22,4 +22,10 @@ jobs:
         run: npm install --global @ast-grep/cli
 
       - name: Check invariants
-        run: bash .review/bin/check-invariants.sh "origin/${{ github.base_ref }}"
+        env:
+          # Via env, never interpolated straight into the shell: a ref name can legally
+          # contain $, `, ;, |, & and (), so `run: ... ${{ github.base_ref }}` is a
+          # command-injection sink. This file is copied into other repos, so the safe
+          # idiom is the one worth teaching.
+          BASE_REF: ${{ github.base_ref }}
+        run: bash .review/bin/check-invariants.sh "origin/$BASE_REF"
